@@ -10,7 +10,7 @@ function App() {
   const [draft, setDraft] = useState(emptyDraft);
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(true);
-  const [error, setError] = useState('');
+    const [error, setError] = useState('');
 
   async function loadEntries() {
     setBusy(true);
@@ -74,7 +74,7 @@ function App() {
 
   return (
     <main>
-      <h1>Личный дневник</h1>
+          <h1>Личный дневник</h1>
       <form onSubmit={saveEntry} className="panel">
         <h2>{editingId === null ? 'Новая запись' : 'Редактирование записи'}</h2>
         <fieldset disabled={busy || entries === null}>
