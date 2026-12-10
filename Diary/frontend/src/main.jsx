@@ -1,24 +1,55 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { request } from './api/diaryApi.js';
+import AuthPage from './AuthPage.jsx';
+import { entryRequest } from './api/diaryApi.js';
 import EntryList from './components/EntryList.jsx';
 import './styles.css';
 
 const emptyDraft = { title: '', content: '' };
+const tokenKey = 'diary.jwt';
+
 function App() {
+  const [token, setToken] = useState(() => localStorage.getItem(tokenKey));
+  const [message, setMessage] = useState('');
+
+  function login(nextToken) {
+    localStorage.setItem(tokenKey, nextToken);
+    setToken(nextToken);
+  }
+
+  function logout(notice = '') {
+    if (localStorage.getItem(tokenKey) === token) localStorage.removeItem(tokenKey);
+    setMessage(notice);
+    setToken(current => current === token ? null : current);
+  }
+
+  return token
+    ? <Diary key={token} token={token} onLogout={logout} />
+    : <AuthPage onLogin={login} message={message} />;
+}
+
+function Diary({ token, onLogout }) {
   const [entries, setEntries] = useState(null);
   const [draft, setDraft] = useState(emptyDraft);
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(true);
     const [error, setError] = useState('');
 
+  function handleError(err) {
+    if (err.status === 401) {
+      onLogout('Сеанс истёк. Войдите снова.');
+    } else {
+      setError(err.message);
+    }
+  }
+
   async function loadEntries() {
     setBusy(true);
     setError('');
     try {
-      setEntries(await request());
+      setEntries(await entryRequest(token));
     } catch (err) {
-      setError(err.message);
+      handleError(err);
     } finally {
       setBusy(false);
     }
@@ -37,14 +68,14 @@ function App() {
     setError('');
     try {
       const saved = editingId === null
-        ? await request('', 'POST', draft)
-        : await request('/' + editingId, 'PUT', draft);
+        ? await entryRequest(token, '', 'POST', draft)
+        : await entryRequest(token, '/' + editingId, 'PUT', draft);
       setEntries(current => editingId === null
         ? [saved, ...current]
         : current.map(entry => entry.id === saved.id ? saved : entry));
       resetForm();
     } catch (err) {
-      setError(err.message);
+      handleError(err);
     } finally {
       setBusy(false);
     }
@@ -55,11 +86,11 @@ function App() {
     setBusy(true);
     setError('');
     try {
-      await request('/' + id, 'DELETE');
+      await entryRequest(token, '/' + id, 'DELETE');
       setEntries(current => current.filter(entry => entry.id !== id));
       if (editingId === id) resetForm();
     } catch (err) {
-      setError(err.message);
+      handleError(err);
     } finally {
       setBusy(false);
     }
@@ -74,7 +105,8 @@ function App() {
 
   return (
     <main>
-          <h1>Личный дневник</h1>
+      <h1>Личный дневник</h1>
+      <p><button type="button" className="secondary" onClick={() => onLogout()}>Выйти</button></p>
       <form onSubmit={saveEntry} className="panel">
         <h2>{editingId === null ? 'Новая запись' : 'Редактирование записи'}</h2>
         <fieldset disabled={busy || entries === null}>
