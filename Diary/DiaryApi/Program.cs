@@ -17,6 +17,10 @@ connectionString.DataSource = Path.GetFullPath(
     connectionString.DataSource, builder.Environment.ContentRootPath);
 
 builder.Services.AddControllers();
+builder.Services.AddCors(options => options.AddPolicy("DiaryFrontend", policy =>
+    policy.WithOrigins("http://localhost:5174", "http://127.0.0.1:5174")
+        .WithHeaders("Content-Type", "Authorization")
+        .WithMethods("GET", "POST", "PUT", "DELETE")));
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString.ToString()));
 builder.Services.AddScoped<IDiaryService, DiaryService>();
 builder.Services.AddEndpointsApiExplorer();
@@ -70,6 +74,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseCors("DiaryFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
